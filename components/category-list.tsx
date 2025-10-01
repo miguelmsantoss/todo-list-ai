@@ -133,9 +133,9 @@ export function CategoryList({ categories }: CategoryListProps) {
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">{category.name}</h3>
+                    <h3 className="text-lg font-semibold text-gray-800">{category.name}</h3>
                   </div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-600">
                     {category._count.tasks} {category._count.tasks === 1 ? 'task' : 'tasks'}
                   </p>
                   <div className="flex gap-2">
@@ -146,6 +146,7 @@ export function CategoryList({ categories }: CategoryListProps) {
                         setEditingId(category.id)
                         setEditingName(category.name)
                       }}
+                      className="border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900"
                     >
                       Edit
                     </Button>
@@ -153,6 +154,7 @@ export function CategoryList({ categories }: CategoryListProps) {
                       size="sm"
                       variant="destructive"
                       onClick={() => setDeleteId(category.id)}
+                      className="bg-red-500 hover:bg-red-600 text-white"
                     >
                       Delete
                     </Button>
@@ -165,8 +167,8 @@ export function CategoryList({ categories }: CategoryListProps) {
       </div>
 
       {categories.length === 0 && (
-        <Card>
-          <CardContent className="py-12 text-center text-gray-500">
+        <Card className="border-gray-200 shadow-sm">
+          <CardContent className="py-12 text-center text-gray-600">
             No categories yet. Create your first category above.
           </CardContent>
         </Card>

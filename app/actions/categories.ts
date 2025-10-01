@@ -2,13 +2,28 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { auth } from '@/lib/auth'
 
 export async function getCategories() {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return []
+    }
+
     const categories = await prisma.category.findMany({
+      where: {
+        userId: session.user.id
+      },
       include: {
         _count: {
           select: { tasks: true },
+        },
+        tasks: {
+          select: {
+            done: true,
+            priority: true,
+          },
         },
       },
       orderBy: { name: 'asc' },
@@ -22,12 +37,20 @@ export async function getCategories() {
 
 export async function createCategory(name: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     if (!name || name.trim() === '') {
       throw new Error('Category name is required')
     }
 
     const category = await prisma.category.create({
-      data: { name: name.trim() },
+      data: {
+        name: name.trim(),
+        userId: session.user.id
+      },
     })
 
     revalidatePath('/categories')
@@ -41,12 +64,20 @@ export async function createCategory(name: string) {
 
 export async function updateCategory(id: string, name: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     if (!name || name.trim() === '') {
       throw new Error('Category name is required')
     }
 
     const category = await prisma.category.update({
-      where: { id },
+      where: {
+        id,
+        userId: session.user.id
+      },
       data: { name: name.trim() },
     })
 
@@ -61,8 +92,16 @@ export async function updateCategory(id: string, name: string) {
 
 export async function deleteCategory(id: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     await prisma.category.delete({
-      where: { id },
+      where: {
+        id,
+        userId: session.user.id
+      },
     })
 
     revalidatePath('/categories')

@@ -2,25 +2,46 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { auth } from '@/lib/auth'
 
 export async function getTasks(categoryId?: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return []
+    }
+
     const tasks = await prisma.task.findMany({
-      where: categoryId ? { categoryId } : undefined,
+      where: {
+        userId: session.user.id,
+        ...(categoryId ? { categoryId } : {})
+      },
       include: {
         category: true,
       },
       orderBy: { title: 'asc' },
     })
-    return tasks
+
+    // Sort by priority: high -> medium -> low
+    const priorityOrder = { high: 1, medium: 2, low: 3 }
+    return tasks.sort((a, b) => {
+      const priorityA = priorityOrder[a.priority as keyof typeof priorityOrder] || 2
+      const priorityB = priorityOrder[b.priority as keyof typeof priorityOrder] || 2
+      return priorityA - priorityB
+    })
   } catch (error) {
     console.error('Failed to fetch tasks:', error)
     throw new Error('Failed to fetch tasks')
   }
 }
 
-export async function createTask(title: string, categoryId: string) {
+export async function createTask(title: string, categoryId: string, priority: string = 'medium') {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     if (!title || title.trim() === '') {
       throw new Error('Task title is required')
     }
@@ -33,10 +54,13 @@ export async function createTask(title: string, categoryId: string) {
       data: {
         title: title.trim(),
         categoryId,
+        userId: session.user.id,
+        priority,
       },
     })
 
     revalidatePath('/tasks')
+    revalidatePath('/')
     return task
   } catch (error) {
     console.error('Failed to create task:', error)
@@ -44,21 +68,31 @@ export async function createTask(title: string, categoryId: string) {
   }
 }
 
-export async function updateTask(id: string, data: { title?: string; done?: boolean }) {
+export async function updateTask(id: string, data: { title?: string; done?: boolean; priority?: string }) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     if (data.title !== undefined && data.title.trim() === '') {
       throw new Error('Task title is required')
     }
 
     const task = await prisma.task.update({
-      where: { id },
+      where: {
+        id,
+        userId: session.user.id
+      },
       data: {
         ...(data.title !== undefined && { title: data.title.trim() }),
         ...(data.done !== undefined && { done: data.done }),
+        ...(data.priority !== undefined && { priority: data.priority }),
       },
     })
 
     revalidatePath('/tasks')
+    revalidatePath('/')
     return task
   } catch (error) {
     console.error('Failed to update task:', error)
@@ -68,8 +102,16 @@ export async function updateTask(id: string, data: { title?: string; done?: bool
 
 export async function deleteTask(id: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     await prisma.task.delete({
-      where: { id },
+      where: {
+        id,
+        userId: session.user.id
+      },
     })
 
     revalidatePath('/tasks')
@@ -81,15 +123,21 @@ export async function deleteTask(id: string) {
 
 export async function markAllTasksCompleted(categoryId?: string) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error('Unauthorized')
+    }
+
     // Build the where clause based on filter
-    const whereClause = categoryId ? { categoryId } : {}
+    const whereClause = {
+      userId: session.user.id,
+      done: false,
+      ...(categoryId ? { categoryId } : {})
+    }
 
     // Update all non-completed tasks matching the filter
     const result = await prisma.task.updateMany({
-      where: {
-        ...whereClause,
-        done: false, // Only update tasks that aren't already completed
-      },
+      where: whereClause,
       data: {
         done: true,
       },

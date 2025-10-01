@@ -1,8 +1,32 @@
 @import "tailwindcss";
 
+/* Gray and white theme - Clean and professional */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Main background colors */
+  --background: #F9FAFB; /* Very light gray background */
+  --foreground: #111827; /* Dark gray for text */
+
+  /* Primary gray colors */
+  --primary: #6B7280; /* Medium gray */
+  --primary-dark: #4B5563; /* Darker gray for hover states */
+  --primary-light: #9CA3AF; /* Light gray for accents */
+
+  /* Secondary colors */
+  --secondary: #6B7280; /* Medium gray */
+  --secondary-light: #D1D5DB; /* Light gray */
+  --secondary-dark: #374151; /* Dark gray */
+
+  /* Neutral colors */
+  --card-background: #FFFFFF; /* White for cards */
+  --border-color: #E5E7EB; /* Light gray borders */
+  --muted-background: #F3F4F6; /* Slightly darker than main background */
+  --text-muted: #6B7280; /* Gray text for secondary content */
+
+  /* Sidebar colors */
+  --sidebar-background: linear-gradient(180deg, #374151 0%, #1F2937 100%); /* Gray gradient */
+  --sidebar-text: #F9FAFB;
+  --sidebar-hover: rgba(255, 255, 255, 0.1);
+  --sidebar-active: rgba(255, 255, 255, 0.15);
 }
 
 @theme inline {
@@ -10,13 +34,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
