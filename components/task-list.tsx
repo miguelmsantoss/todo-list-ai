@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { createTask, updateTask, deleteTask } from '@/app/actions/tasks'
+import { createTask, updateTask, deleteTask, markAllTasksCompleted } from '@/app/actions/tasks'
 
 type TaskWithCategory = Task & {
   category: Category
@@ -41,6 +41,7 @@ export function TaskList({ tasks, categories }: TaskListProps) {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [filterCategoryId, setFilterCategoryId] = useState<string>('all')
   const [isLoading, setIsLoading] = useState(false)
+  const [isMarkingAll, setIsMarkingAll] = useState(false)
 
   const filteredTasks = filterCategoryId === 'all'
     ? tasks
@@ -105,6 +106,22 @@ export function TaskList({ tasks, categories }: TaskListProps) {
     }
   }
 
+  const handleMarkAllCompleted = async () => {
+    setIsMarkingAll(true)
+    try {
+      const categoryId = filterCategoryId === 'all' ? undefined : filterCategoryId
+      const result = await markAllTasksCompleted(categoryId)
+
+      if (result.count === 0) {
+        alert('All tasks are already completed!')
+      }
+    } catch (error) {
+      alert('Failed to mark all tasks as completed')
+    } finally {
+      setIsMarkingAll(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -149,7 +166,7 @@ export function TaskList({ tasks, categories }: TaskListProps) {
 
       <Card>
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4">
               <span className="text-sm font-medium">Filter by category:</span>
               <Select value={filterCategoryId} onValueChange={setFilterCategoryId}>
@@ -166,8 +183,22 @@ export function TaskList({ tasks, categories }: TaskListProps) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="text-sm text-gray-600">
-              {completedCount} / {totalCount} completed
+            <div className="flex items-center gap-4">
+              <div className="text-sm text-gray-600">
+                {completedCount} / {totalCount} completed
+              </div>
+              <Button
+                variant="outline"
+                onClick={handleMarkAllCompleted}
+                disabled={isLoading || isMarkingAll || totalCount === 0 || completedCount === totalCount}
+                aria-label={
+                  filterCategoryId === 'all'
+                    ? 'Mark all tasks as completed'
+                    : 'Mark all tasks in current category as completed'
+                }
+              >
+                {isMarkingAll ? 'Marking...' : 'Mark All Completed'}
+              </Button>
             </div>
           </div>
         </CardContent>

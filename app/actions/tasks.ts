@@ -78,3 +78,27 @@ export async function deleteTask(id: string) {
     throw new Error('Failed to delete task')
   }
 }
+
+export async function markAllTasksCompleted(categoryId?: string) {
+  try {
+    // Build the where clause based on filter
+    const whereClause = categoryId ? { categoryId } : {}
+
+    // Update all non-completed tasks matching the filter
+    const result = await prisma.task.updateMany({
+      where: {
+        ...whereClause,
+        done: false, // Only update tasks that aren't already completed
+      },
+      data: {
+        done: true,
+      },
+    })
+
+    revalidatePath('/tasks')
+    return { count: result.count }
+  } catch (error) {
+    console.error('Failed to mark all tasks as completed:', error)
+    throw new Error('Failed to mark all tasks as completed')
+  }
+}
